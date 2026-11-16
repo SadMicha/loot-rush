@@ -1,0 +1,95 @@
+{
+  "query": {
+    "breakdown": [
+      "IsNewUser"
+    ],
+    "endTime": "2026-11-16T00:00:00Z",
+    "granularity": "OneDay",
+    "metric": "DailyActiveUsers",
+    "startTime": "2026-10-19T00:00:00Z"
+  },
+  "response": {
+    "done": true,
+    "metadata": {
+      "createdTime": "2026-11-16T14:26:26.0419142+00:00"
+    },
+    "path": "v1/universes/10773139945/operations/metrics/55d84d66f0a55e51ca4e3b692d852ae6162cf4d8c2d677e75938525f9ec07564",
+    "response": {
+      "values": [
+        {
+          "breakdowns": [
+            {
+              "dimension": "IsNewUser",
+              "value": "New"
+            }
+          ],
+          "dataPoints": [
+            {
+              "time": "2026-10-28T00:00:00+00:00",
+              "value": 1
+            },
+            {
+              "time": "2026-11-05T00:00:00+00:00",
+              "value": 68
+            },
+            {
+              "time": "2026-11-06T00:00:00+00:00",
+              "value": 47
+            },
+            {
+              "time": "2026-11-09T00:00:00+00:00",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "breakdowns": [
+            {
+              "dimension": "IsNewUser",
+              "value": "Returning"
+            }
+          ],
+          "dataPoints": [
+            {
+              "time": "2026-10-29T00:00:00+00:00",
+              "value": 1
+            },
+            {
+              "time": "2026-10-30T00:00:00+00:00",
+              "value": 1
+            },
+            {
+              "time": "2026-11-02T00:00:00+00:00",
+              "value": 1
+            },
+            {
+              "time": "2026-11-03T00:00:00+00:00",
+              "value": 1
+            },
+            {
+              "time": "2026-11-04T00:00:00+00:00",
+              "value": 1
+            },
+            {
+              "time": "2026-11-05T00:00:00+00:00",
+              "value": 1
+            },
+            {
+              "time": "2026-11-06T00:00:00+00:00",
+              "value": 1
+            },
+            {
+              "time": "2026-11-07T00:00:00+00:00",
+              "value": 1
+            },
+            {
+              "time": "2026-11-12T00:00:00+00:00",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "status": 200
+}
