@@ -1,0 +1,29 @@
+{
+  "query": {
+    "endTime": "2026-11-23T00:00:00Z",
+    "granularity": "None",
+    "metric": "DailyRevenue",
+    "startTime": "2026-10-26T00:00:00Z"
+  },
+  "response": {
+    "done": true,
+    "metadata": {
+      "createdTime": "2026-11-23T16:59:46.4896491+00:00"
+    },
+    "path": "v1/universes/10773139945/operations/metrics/e63a492a22d1829e6ffbe7fa00247c159e3c3a13b79757da3a60a341123af5c5",
+    "response": {
+      "values": [
+        {
+          "breakdowns": [],
+          "dataPoints": [
+            {
+              "time": "2026-10-26T00:00:00+00:00",
+              "value": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "status": 200
+}
