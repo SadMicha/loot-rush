@@ -1,0 +1,57 @@
+{
+  "query": {
+    "endTime": "2026-11-30T00:00:00Z",
+    "granularity": "OneDay",
+    "metric": "PayingUsers",
+    "startTime": "2026-11-02T00:00:00Z"
+  },
+  "response": {
+    "done": true,
+    "metadata": {
+      "createdTime": "2026-11-30T17:57:45.6364205+00:00"
+    },
+    "path": "v1/universes/10773139945/operations/metrics/30c3bf95c43fd333b07064d05af8fedb55b4f06ce7a4585de119947946a68ee0",
+    "response": {
+      "values": [
+        {
+          "breakdowns": [],
+          "dataPoints": [
+            {
+              "time": "2026-11-02T00:00:00+00:00",
+              "value": 0
+            },
+            {
+              "time": "2026-11-03T00:00:00+00:00",
+              "value": 0
+            },
+            {
+              "time": "2026-11-04T00:00:00+00:00",
+              "value": 0
+            },
+            {
+              "time": "2026-11-05T00:00:00+00:00",
+              "value": 0
+            },
+            {
+              "time": "2026-11-06T00:00:00+00:00",
+              "value": 0
+            },
+            {
+              "time": "2026-11-07T00:00:00+00:00",
+              "value": 0
+            },
+            {
+              "time": "2026-11-09T00:00:00+00:00",
+              "value": 0
+            },
+            {
+              "time": "2026-11-12T00:00:00+00:00",
+              "value": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "status": 200
+}
