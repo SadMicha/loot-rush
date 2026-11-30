@@ -14,6 +14,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Theme = require(ReplicatedStorage.Shared.UI.Theme)
 local Kit = require(script.Parent.Parent.UI.Kit)
 local Prefs = require(script.Parent.Parent.Prefs)
+local Relevance = require(script.Parent.Parent.Fx.Relevance)
 
 local FxController = {}
 
@@ -452,7 +453,7 @@ end
 function FxController.start()
 	Net.Fx.OnClientEvent:Connect(function(kind: string, data: any)
 		local handler = handlers[kind]
-		if handler and typeof(data) == "table" then
+		if handler and typeof(data) == "table" and Relevance.near(data) then
 			handler(data)
 		end
 	end)

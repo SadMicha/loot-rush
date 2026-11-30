@@ -111,8 +111,32 @@ local function artName(s: StarNet.Star): string
 	return "star_" .. kind .. (if allocated[s.id] then "_active" else "")
 end
 
+local renderSide: () -> ()
+-- Node and caption of each star on the canvas: a tap restyles only the old and the new pick
+-- instead of rebuilding all 101 stars, every link line and caption
+local starParts: { [string]: { Instance } } = {}
+local placeStar: (s: StarNet.Star) -> ()
+
+local function reselect(id: string)
+	local old = selected
+	selected = id
+	local ids: { string } = if old == id then { id } else { old, id }
+	for _, sid in ids do
+		local star = StarNet.ById[sid]
+		if star then
+			local parts: { Instance } = starParts[star.id] or {}
+			for _, part in parts do
+				part:Destroy()
+			end
+			placeStar(star)
+		end
+	end
+	renderSide()
+end
+
 local function renderNet()
 	clear(net)
+	table.clear(starParts)
 	for _, s in StarNet.Stars do
 		for _, id in s.links do
 			local other = StarNet.ById[id]
@@ -122,40 +146,46 @@ local function renderNet()
 		end
 	end
 	for _, s in StarNet.Stars do
-		local on = allocated[s.id] == true
-		local size = SIZE[s.kind]
-		local b = Window.node(s.icon, size, s.pos, {
-			art = artName(s),
-			rarity = if s.kind == "core" or (on and not s.branch)
-				then "rare"
-				elseif on and s.branch then StarNet.BranchRarity[s.branch]
-				else nil,
-			dim = not on,
-			selected = s.id == selected,
-			tint = if on and s.kind ~= "core" then colorOf(s) else nil,
-		})
-		b.Activated:Connect(function()
-			if panning then
-				return
-			end
-			selected = s.id
-			StarNetController.render()
-		end)
-		b.Parent = net
-		if s.kind == "big" or s.kind == "start" then
-			Window.caption(
-				net,
-				s.name,
-				s.pos + Vector2.new(0, size / 2 + 4),
-				16,
-				if s.id == selected then C.GoldHi else C.Text
-			)
+		placeStar(s)
+	end
+end
+
+placeStar = function(s: StarNet.Star)
+	local on = allocated[s.id] == true
+	local size = SIZE[s.kind]
+	local b = Window.node(s.icon, size, s.pos, {
+		art = artName(s),
+		rarity = if s.kind == "core" or (on and not s.branch)
+			then "rare"
+			elseif on and s.branch then StarNet.BranchRarity[s.branch]
+			else nil,
+		dim = not on,
+		selected = s.id == selected,
+		tint = if on and s.kind ~= "core" then colorOf(s) else nil,
+	})
+	b.Activated:Connect(function()
+		if panning then
+			return
 		end
+		reselect(s.id)
+	end)
+	b.Parent = net
+	local parts: { Instance } = { b }
+	starParts[s.id] = parts
+	if s.kind == "big" or s.kind == "start" then
+		local caption = Window.caption(
+			net,
+			s.name,
+			s.pos + Vector2.new(0, size / 2 + 4),
+			16,
+			if s.id == selected then C.GoldHi else C.Text
+		)
+		table.insert(parts, caption)
 	end
 end
 
 -- ------------------------------------------------------------------ Right side
-local function renderSide()
+function renderSide()
 	clear(side)
 	local w = SIDE_W - 2 * PAD
 	local s = StarNet.ById[selected]

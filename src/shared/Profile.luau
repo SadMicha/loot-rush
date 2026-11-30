@@ -517,6 +517,17 @@ function Profile.nextId(list: { Data }): string
 end
 
 -- Active character of an account (reconciled accounts always have one)
+-- Best depth over every hero of the account. Gold prices, egg prices and gold pack sizes follow it
+-- (attribute PriceDepth, Systems/Shop priceDepth): priced per hero, a fresh hero was a ~35x cheaper
+-- shop for loot and materials carried over through the shared stash, and its pets boost every hero.
+function Profile.accountBest(account: Account): number
+	local best = 0
+	for _, hero in account.characters do
+		best = math.max(best, Atlas.bestDepth(hero.atlas))
+	end
+	return best
+end
+
 function Profile.active(account: Account): Data
 	for _, c in account.characters do
 		if c.id == account.active then

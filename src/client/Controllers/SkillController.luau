@@ -20,6 +20,11 @@ local player = Players.LocalPlayer
 -- per skill id, so swapping the bar keeps the running cooldowns
 local cdStart: { [string]: number } = {}
 local cdUntil: { [string]: number } = {}
+-- The local cooldown starts on the key press (instant feedback), but the server can refuse a cast
+-- without a reply (no target in range, dead, not in a fight). A cast the server has not confirmed
+-- with SkillCast within CONFIRM_WAIT seconds gives the skill back instead of locking it.
+local pending: { [string]: number } = {}
+local CONFIRM_WAIT = 1.5
 
 local AIM_HEIGHT = 1.5 -- Enemy body center, target plane for the mouse cursor
 
@@ -37,6 +42,13 @@ local function rootPart(): BasePart?
 		return root
 	end
 	return nil
+end
+
+-- Dead or downed (waiting for a revive): the server refuses every cast
+local function canAct(): boolean
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health > 0 and player:GetAttribute("RiftDowned") ~= true
 end
 
 local function nearestEnemy(from: Vector3): Vector3?
@@ -123,11 +135,20 @@ function SkillController.cast(slot: number)
 		or not SkillController.unlocked(slot)
 		or now < (cdUntil[skill.id] or 0)
 		or not rootPart()
+		or not canAct()
 	then
 		return
 	end
-	cdStart[skill.id] = now
-	cdUntil[skill.id] = now + skill.cooldown
+	local id = skill.id
+	cdStart[id] = now
+	cdUntil[id] = now + skill.cooldown
+	pending[id] = now
+	task.delay(CONFIRM_WAIT, function()
+		if pending[id] == now then -- refused: no SkillCast came back
+			pending[id] = nil
+			cdUntil[id] = os.clock()
+		end
+	end)
 	local root = rootPart()
 	if root then
 		local aim = aimPoint()
@@ -142,6 +163,7 @@ function SkillController.init()
 	Net.SkillCast.OnClientEvent:Connect(function(id: any, cooldown: any)
 		if typeof(id) == "string" and typeof(cooldown) == "number" and Skills.ById[id] then
 			local now = os.clock()
+			pending[id] = nil
 			cdStart[id] = now
 			cdUntil[id] = now + math.clamp(cooldown, 0, 60)
 		end

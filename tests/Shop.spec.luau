@@ -54,6 +54,19 @@ describe("Shop rules", function()
 		end
 	end)
 
+	it("prices follow the best hero of the account, not the active one", function()
+		local account = Profile.freshAccount()
+		local main = Profile.newCharacter(account, "Main", "warrior", 0) :: any
+		Profile.newCharacter(account, "Alt", "ranger", 0)
+		expect(Profile.accountBest(account)).toBe(0)
+		main.atlas.green_plains = 30
+		expect(Profile.accountBest(account)).toBe(30) -- also while the fresh Alt is active
+		local offer = Shop.ById.shards_50
+		expect(Shop.price(offer, Profile.accountBest(account)).amount).toBeGreaterThan(
+			Shop.price(offer, 1).amount
+		)
+	end)
+
 	it("save: new fields with starting values, broken values get repaired", function()
 		local fresh = Profile.freshAccount()
 		expect((fresh :: any).potions).toBeNil()

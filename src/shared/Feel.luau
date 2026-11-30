@@ -16,6 +16,9 @@ return table.freeze({
 	SHAKE_KILL = 0.12,
 	SHAKE_KILL_BIG = 0.55,
 	SHAKE_HURT = 0.3,
+	-- Fx events are sent to every client; ones placed farther than this from the camera focus that
+	-- the own hero did not cause are dropped (other players' Rifts: brick budget, instances)
+	FX_RANGE = 200, -- studs
 	-- Hit flash on enemies (white highlight)
 	FLASH_TIME = 0.08,
 	FLASH_MAX = 8, -- highlights at the same time (Roblox renders at most 31)

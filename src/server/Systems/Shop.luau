@@ -8,7 +8,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Atlas = require(ReplicatedStorage.Shared.Atlas)
+local Profile = require(ReplicatedStorage.Shared.Profile)
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local Rules = require(ReplicatedStorage.Shared.Shop)
@@ -29,6 +29,13 @@ local function reply(player: Player, ok: boolean, text: string, offerId: string?
 end
 
 -- Display name of a stock kind ("gold" → "Gold")
+-- Depth that gold prices, egg prices and gold pack sizes scale with: the account's best (Profile.accountBest),
+-- at least 1. Published to the client as the PriceDepth attribute (Systems/Rift).
+function Shop.priceDepth(player: Player): number
+	local account = Data.account(player)
+	return math.max(1, if account then Profile.accountBest(account) else 1)
+end
+
 function Shop.nameOf(kind: string): string
 	return Rules.KindName[kind] or kind
 end
@@ -88,8 +95,7 @@ local function onBuy(player: Player, offerId: any)
 	if not offer or not wallet then
 		return
 	end
-	local profile = Data.get(player)
-	local best = if profile then Atlas.bestDepth(profile.atlas) else 1
+	local best = Shop.priceDepth(player)
 	local ok, why = Rules.check(offer, wallet, best)
 	local price = Rules.price(offer, best)
 	if not ok or not price then

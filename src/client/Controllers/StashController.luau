@@ -468,6 +468,20 @@ function StashController.isOpen(): boolean
 	return win ~= nil and win.isOpen()
 end
 
+-- A stash move answers with StashData and Net.Inv in the same frame: one rebuild of both grids
+-- after the last of them instead of one per message
+local renderQueued = false
+local function renderSoon()
+	if renderQueued then
+		return
+	end
+	renderQueued = true
+	task.defer(function()
+		renderQueued = false
+		render()
+	end)
+end
+
 function StashController.open()
 	if not win.isOpen() then
 		win.toggle()
@@ -502,11 +516,11 @@ function StashController.init()
 		stashTabs = snap.tabs
 		loaded = true
 		sent = {}
-		render()
+		renderSoon()
 	end)
 	Net.Inv.OnClientEvent:Connect(function()
 		-- InventoryController takes the snapshot first (it connected earlier); draw after it
-		task.defer(render)
+		renderSoon()
 	end)
 end
 

@@ -14,7 +14,8 @@ UI is built in code through `Kit` with tokens from `Theme` (look: `docs/DECISION
 |---|---|
 | `Level`, `XP`, `XPNext` | level and experience |
 | `Gold`, `Soulstars`; `Candy`, `Shards`, `Dust` | currencies; Forge materials |
-| `BestDepth`, `AtlasBest_<region>` | best depth overall (shop prices) / per region |
+| `BestDepth`, `AtlasBest_<region>` | best depth of the active hero overall / per region |
+| `PriceDepth` | best depth of any hero of the account: gold prices, egg prices, gold pack sizes (`Shop.priceDepth`) |
 | `WorldTier`, `WorldTierUnlocked` | selected / highest tier |
 | `Bonus*` (`Damage`, `Life`, `Gold`, `XP`, `Items`) | permanent bonuses in % (pets, passes) |
 | `Stat*` | combat values from gear and stars (`Systems/Stats`) |
@@ -22,10 +23,10 @@ UI is built in code through `Kit` with tokens from `Theme` (look: `docs/DECISION
 | `Pets`, `PetSlots`, `Pass_<key>` | equipped pets, slots, owned passes |
 
 - **Market (gold shop):** `Net.Buy:FireServer(offerId)` → `Net.ShopResult { ok, text, offerId? }`.
-  Always show prices via `Shop.price(offer, best)`, amounts via `Shop.amount`, locks via `Shop.check`.
+  Always show prices via `Shop.price(offer, PriceDepth)`, amounts via `Shop.amount`, locks via `Shop.check`.
 - **Pets:** `Net.Pet:FireServer("hatch", eggId)` / `("equip", petId)` / `("unequip", petId)`; state
   `Net.Pets { owned, equipped, slots, odds }` (`PetController.state`, `.Changed`); reply `Net.PetResult`.
-  Egg prices always via `Pets.eggPrice(egg, BestDepth)`.
+  Egg prices always via `Pets.eggPrice(egg, PriceDepth)`.
 - **Gear:** `Items.Slots` = helmet, armor, gloves, belt, boots, weapon, offhand, amulet, ring;
   `Net.Inv` → `equipped`; send `Net.Equip(itemId)` / `Net.Unequip(slot)`.
 - **Hub stations:** the prompt attribute `Window` opens a window; stations without one fire

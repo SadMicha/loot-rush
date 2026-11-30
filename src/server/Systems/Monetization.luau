@@ -14,7 +14,6 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Atlas = require(ReplicatedStorage.Shared.Atlas)
 local CosmeticRules = require(ReplicatedStorage.Shared.Cosmetics)
 local SkinRules = require(ReplicatedStorage.Shared.GearSkins)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
@@ -133,9 +132,7 @@ local function grant(player: Player, account: Profile.Account, product: Rules.Pr
 		table.insert(parts, "+" .. Format.currency(product.soulstars) .. " Soulstars")
 	end
 	if product.gold then
-		local profile = Data.get(player)
-		local best = if profile then Atlas.bestDepth(profile.atlas) else 1
-		local gold = Store.goldFor(product, best)
+		local gold = Store.goldFor(product, Shop.priceDepth(player))
 		Shop.grant(player, "gold", gold, "IAP", product.key)
 		table.insert(parts, "+" .. Format.currency(gold) .. " Gold")
 	end

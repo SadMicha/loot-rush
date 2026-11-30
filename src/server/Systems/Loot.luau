@@ -640,6 +640,11 @@ local function sweep()
 	for i = #drops, 1, -1 do
 		local d = drops[i]
 		if not d.model.Parent or now > d.expires or not d.owner.Parent then
+			-- An upgrade left lying because the bag was full is salvaged on expiry, like at the
+			-- run end (Loot.collect), instead of vanishing with nothing paid out
+			if d.item and d.owner.Parent and d.model.Parent and not pickup(d, nil) then
+				Inventory.salvageLoot(d.owner, d.item)
+			end
 			d.model:Destroy()
 			table.remove(drops, i)
 			continue

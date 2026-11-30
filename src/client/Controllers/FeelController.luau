@@ -14,6 +14,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local BrickController = require(script.Parent.BrickController)
 local QuestController = require(script.Parent.QuestController)
 local Prefs = require(script.Parent.Parent.Prefs)
+local Relevance = require(script.Parent.Parent.Fx.Relevance)
 
 local FeelController = {}
 
@@ -348,7 +349,7 @@ end
 function FeelController.start()
 	Net.Fx.OnClientEvent:Connect(function(kind: string, data: any)
 		local handler = handlers[kind]
-		if handler and typeof(data) == "table" then
+		if handler and typeof(data) == "table" and Relevance.near(data) then
 			handler(data)
 		end
 	end)

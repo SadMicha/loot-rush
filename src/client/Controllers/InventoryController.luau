@@ -708,6 +708,11 @@ local function renderCompare()
 			b.AnchorPoint = Vector2.new(0, 1)
 			b.Position = UDim2.fromScale(0, 1)
 			b.Activated:Connect(function()
+				-- the server refuses without a free bag slot: say so instead of failing silently
+				if #items >= capacity() then
+					QuestController.toast("Bag is full", Theme.Color.Danger)
+					return
+				end
 				Net.Unequip:FireServer(worn.slot)
 				selected = nil
 			end)
@@ -820,9 +825,22 @@ local function renderCompare()
 			selected = nil
 		end)
 		equip.Parent = actions
-		local sell = Flat.button("Salvage", "danger", Vector2.new(110, buttonH()))
+		local sell, sellLabel = Flat.button("Salvage", "danger", Vector2.new(110, buttonH()))
 		sell.LayoutOrder = 2
+		local armed = false
 		sell.Activated:Connect(function()
+			-- Epic and unique items need a second tap, the same rule as the salvage grid
+			if (RARITY_RANK[bagItem.rarity] or 0) >= RARITY_RANK.epic and not armed then
+				armed = true
+				sellLabel.Text = "Confirm?"
+				task.delay(CONFIRM_TIME, function()
+					if armed and sell.Parent then
+						armed = false
+						sellLabel.Text = "Salvage"
+					end
+				end)
+				return
+			end
 			selected = nil
 			salvageItems({ bagItem })
 		end)
@@ -1972,7 +1990,16 @@ local function buildHeader(parent: Frame)
 end
 
 -- ------------------------------------------------------------------ Flow
+-- Closed window: a render only marks it stale (combat and loot fire many changes per second); the
+-- next open renders once
+local stale = false
+
 function InventoryController.render()
+	if gui and not gui.Enabled then
+		stale = true
+		return
+	end
+	stale = false
 	-- Selection or marks gone (sold/equipped)? Then drop them
 	local present: { [string]: boolean } = {}
 	for _, it in items do
@@ -2060,8 +2087,8 @@ function InventoryController.toggle()
 		Flat.pop(window)
 		arrange()
 		refreshViewport()
-		if next(freshIds) ~= nil then
-			InventoryController.render() -- loot that came in while closed gets its reveal now
+		if stale or next(freshIds) ~= nil then
+			InventoryController.render() -- changes and loot that came in while closed show now
 		end
 		seeUpgrades()
 		upgradeEvent:Fire()
@@ -2254,11 +2281,6 @@ function InventoryController.start()
 	Net.BagResult.OnClientEvent:Connect(function(result: any)
 		if typeof(result) == "table" and typeof(result.text) == "string" then
 			QuestController.toast(result.text, if result.ok == true then C.Gold else C.Danger)
-		end
-	end)
-	ProgressController.changed:Connect(function()
-		if category == "materials" then
-			InventoryController.render()
 		end
 	end)
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)

@@ -37,15 +37,19 @@ local allow = RateLimit.new(6, 12)
 
 local MAT_ATTR: { [string]: string } = { candy = "Candy", shards = "Shards", dust = "Dust" }
 
+local function setMaterialAttributes(player: Player, profile: Data.Profile)
+	for key, attr in MAT_ATTR do
+		player:SetAttribute(attr, (profile.materials :: any)[key])
+	end
+end
+
 local function send(player: Player)
 	local profile = Data.get(player)
 	if not profile then
 		return
 	end
 	dirty[player] = nil
-	for key, attr in MAT_ATTR do
-		player:SetAttribute(attr, (profile.materials :: any)[key])
-	end
+	setMaterialAttributes(player, profile)
 	Net.Progress:FireClient(player, { progress = profile.progress, materials = profile.materials })
 end
 Progress.sync = send
@@ -91,7 +95,9 @@ function Progress.salvage(player: Player, item: Items.Item)
 		dust = dust,
 	})
 	Analytics.pool(player, "Shards", shards, profile.materials.shards, "Gameplay", "salvage")
-	send(player)
+	-- The HUD counters update at once; the full snapshot waits for the 1 s FLUSH batch, so a bulk
+	-- salvage of 100 items no longer fires 100 whole progress tables in one frame
+	setMaterialAttributes(player, profile)
 end
 
 -- ------------------------------------------------------------------ Skill XP
