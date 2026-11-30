@@ -24,6 +24,8 @@ export type Track = {
 	skip: boolean, -- next sample only re-bases (after a server teleport)
 	suspect: boolean, -- the last sample was too far: one more and it is a strike
 	settle: number, -- samples before this time only re-base (server teleport still arriving)
+	from: Vector3?, -- settle window: where the character stood when the server moved it
+	target: Vector3?, -- settle window: where the server moved it (nil = unknown, any sample re-bases)
 }
 
 type Live = Track & {
@@ -54,7 +56,13 @@ function Movement.newTrack(pos: Vector3, now: number): Track
 		skip = false,
 		suspect = false,
 		settle = 0,
+		from = nil,
+		target = nil,
 	}
+end
+
+local function flat(v: Vector3): number
+	return Vector3.new(v.X, 0, v.Z).Magnitude
 end
 
 -- A server teleport (pure, tested): every sample in the next MOVE_TELEPORT_SETTLE seconds only
@@ -62,23 +70,34 @@ end
 -- its physics updates still put the root back at the old spot, the skip re-based there, and the
 -- next samples (now at the target) became a strike that pulled the player back to the old spot.
 -- That is how "Back to Hub" could end in the just rebuilt, empty slot-1 arena (Green Plains).
-function Movement.settle(t: Track, now: number)
-	t.skip = true
+-- With a known target, a sample in the window is only re-based when it is near the old spot or the
+-- target (stale or fresh client updates); anything else is judged as usual. Without that, a client
+-- that triggers server moves on purpose (stepping past a wall for a FallGuard rescue, a Charge leap)
+-- could switch the check off for 2 s at a time.
+function Movement.settle(t: Track, now: number, target: Vector3?)
+	t.skip = target == nil
 	t.suspect = false
 	t.settle = now + Config.MOVE_TELEPORT_SETTLE
+	t.from = t.last
+	t.target = target
 end
 
 -- One sample (pure, tested): "ok" (accepted), "suspect" (too far, wait one more sample) or
 -- "strike" (still too far: the caller pulls back to t.last; the track is reset for that)
 function Movement.step(t: Track, pos: Vector3, now: number, walkSpeed: number): string
-	if t.skip or pos ~= pos or now < t.settle then
+	local settling = now < t.settle
+	if t.skip or pos ~= pos or (settling and not t.target) then
 		t.skip, t.suspect = false, false
 		t.last, t.at = pos, now
 		return "ok"
 	end
 	local dt = math.max(0, now - t.at)
 	local bank = math.min(Config.MOVE_BURST, t.bank + REFILL * dt)
-	local moved = Vector3.new(pos.X - t.last.X, 0, pos.Z - t.last.Z).Magnitude
+	local moved = flat(pos - t.last)
+	if settling then
+		-- measured from the nearest of: last sample, spot before the server move, its target
+		moved = math.min(moved, flat(pos - (t.from or t.last)), flat(pos - (t.target or t.last)))
+	end
 	local excess = moved - Movement.allowance(walkSpeed, dt)
 	if excess > 0 then
 		bank -= excess
@@ -99,11 +118,12 @@ function Movement.step(t: Track, pos: Vector3, now: number, walkSpeed: number): 
 	return "ok"
 end
 
--- The server is about to move this player's character itself: the next sample only re-bases
-function Movement.teleported(player: Player)
+-- The server is about to move this player's character itself, to `target` (pass it: without one
+-- every sample in the settle window is accepted)
+function Movement.teleported(player: Player, target: Vector3?)
 	local t = tracks[player]
 	if t then
-		Movement.settle(t, os.clock())
+		Movement.settle(t, os.clock(), target)
 	end
 end
 
@@ -134,7 +154,9 @@ local function check(player: Player, now: number)
 		local live = Movement.newTrack(root.Position, now) :: Live
 		live.root = root
 		live.moved = root:GetPropertyChangedSignal("CFrame"):Connect(function()
-			if not pulling[player] then
+			-- a server move announced by Movement.teleported with a target is judged by the settle
+			-- window; a free re-base here would hand the client one unchecked sample per move
+			if not pulling[player] and not (live.target and os.clock() < live.settle) then
 				live.skip = true
 			end
 		end)

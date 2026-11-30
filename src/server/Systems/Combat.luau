@@ -1012,8 +1012,9 @@ local function castLeap(player: Player, root: BasePart, skill: Skills.Skill, aim
 			land = hit.Position - rel.Unit * 2
 		end
 	end
-	Movement.teleported(player)
-	root.CFrame = CFrame.new(Vector3.new(land.X, from.Y, land.Z)) * root.CFrame.Rotation
+	local target = Vector3.new(land.X, from.Y, land.Z)
+	Movement.teleported(player, target)
+	root.CFrame = CFrame.new(target) * root.CFrame.Rotation
 	local st = states[player]
 	if st then -- short invulnerability while flying in
 		st.iframesUntil = math.max(st.iframesUntil, os.clock() + 0.25)
@@ -1076,6 +1077,22 @@ local function castZone(player: Player, root: BasePart, skill: Skills.Skill, aim
 	return true
 end
 
+-- Stone Armor (buff) and Taunt / Ice Armor (nova) share one armor slot: a weaker armor never cuts a
+-- stronger running one, an equal one only extends it, a stronger one replaces it
+local function grantArmor(player: Player, st: PState, value: number, duration: number, now: number)
+	local running = now < st.armorUntil
+	if running and value < st.armorBuff then
+		return
+	end
+	local untilTime = now + duration
+	if running and value == st.armorBuff then
+		untilTime = math.max(untilTime, st.armorUntil)
+	end
+	st.armorBuff = value
+	st.armorUntil = untilTime
+	Status.set(player, "armor", untilTime - now)
+end
+
 -- Buff: damage/armor/speed for a while, or an instant heal
 local function castBuff(player: Player, root: BasePart, skill: Skills.Skill): boolean
 	local st = states[player]
@@ -1091,9 +1108,7 @@ local function castBuff(player: Player, root: BasePart, skill: Skills.Skill): bo
 		Status.set(player, "damage", duration)
 	end
 	if skill.buffArmor then
-		st.armorBuff = skill.buffArmor
-		st.armorUntil = now + duration
-		Status.set(player, "armor", duration)
+		grantArmor(player, st, skill.buffArmor, duration, now)
 	end
 	if skill.buffHaste then
 		st.haste = skill.buffHaste
@@ -1177,9 +1192,7 @@ local function castNova(player: Player, root: BasePart, skill: Skills.Skill): bo
 	end
 	-- Bloom "Ice Armor"
 	if st and skill.armorBuff then
-		st.armorBuff = skill.armorBuff
-		st.armorUntil = now + ARMOR_TIME
-		Status.set(player, "armor", ARMOR_TIME)
+		grantArmor(player, st, skill.armorBuff, ARMOR_TIME, now)
 	end
 	-- Bloom "Frost Field": ice field at the spot, slows and hits every 0.5 s
 	local field = skill.field

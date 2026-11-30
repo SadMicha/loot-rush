@@ -165,8 +165,9 @@ end
 
 -- ------------------------------------------------------------------ Small pieces
 local function bestDepth(): number
-	local v = player:GetAttribute("BestDepth")
-	return if typeof(v) == "number" then v else 1
+	-- prices follow the account's best hero (Systems/Shop priceDepth), not the active one
+	local v = player:GetAttribute("PriceDepth")
+	return if typeof(v) == "number" then math.max(1, v) else 1
 end
 
 local function number(attr: string): number
@@ -1558,7 +1559,7 @@ function StoreController.init()
 			end
 		end)
 	end
-	player:GetAttributeChangedSignal("BestDepth"):Connect(refresh) -- gold pack sizes
+	player:GetAttributeChangedSignal("PriceDepth"):Connect(refresh) -- gold pack sizes
 	for _, pass in Monetization.Passes do
 		player:GetAttributeChangedSignal(Monetization.passAttr(pass.key)):Connect(refresh)
 	end

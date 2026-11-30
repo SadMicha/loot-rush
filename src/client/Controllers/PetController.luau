@@ -67,7 +67,8 @@ local function refresh(player: Player)
 		local model = build(id)
 		if model then
 			model.Name = "Companion_" .. id
-			model.Parent = folder
+			-- parented by step() once the owner's character is on this client (StreamingEnabled:
+			-- far players have none, the pet would float at the origin or the slot-1 arena)
 			table.insert(list, { id = id, model = model, cf = model:GetPivot() })
 		end
 	end
@@ -87,11 +88,20 @@ local function step(dt: number)
 	for player, list in followers do
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if not root or not root:IsA("BasePart") then
+			for _, f in list do
+				if f.model.Parent then
+					f.model.Parent = nil -- owner streamed out or respawning: hide, don't freeze
+				end
+			end
 			continue
 		end
 		for i, f in list do
 			local bob = math.sin(t * 3 + i) * 0.4
 			local target = root.CFrame * CFrame.new(OFFSETS[i] + Vector3.new(0, bob, 0))
+			if not f.model.Parent then
+				f.cf = target -- (re)appears right beside its owner
+				f.model.Parent = folder
+			end
 			-- don't glide across teleports (Hub <-> Rift)
 			if (f.cf.Position - target.Position).Magnitude > 60 then
 				f.cf = target

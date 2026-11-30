@@ -237,8 +237,15 @@ local function infoTile(iconName: string, text: string, width: number, order: nu
 	return f
 end
 
+-- The fit watcher on the persistent side panel: replaced on every render, not stacked up
+local sideFit: RBXScriptConnection? = nil
+
 local function renderSide()
 	clear(side)
+	if sideFit then
+		sideFit:Disconnect()
+		sideFit = nil
+	end
 	local r = Atlas.ById[selected]
 	local w = SIDE_W - 2 * PAD
 	-- Small viewports (shorter side under Theme.TabletMinSide): controls flow bottom-up in their own
@@ -302,7 +309,7 @@ local function renderSide()
 			end
 		end
 		cf:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-		side:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+		sideFit = side:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 		task.defer(fit)
 	end
 	local flow = Kit.list(info, Enum.FillDirection.Vertical, 10, Enum.VerticalAlignment.Top)

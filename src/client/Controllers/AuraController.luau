@@ -297,7 +297,7 @@ local function lod()
 		set(own, Fx.detail(true, 0, 0, lvl))
 	end
 	for rank, r in others do
-		set(r.e, Fx.detail(false, r.d, rank, lvl))
+		set(r.e, Fx.detail(false, r.d, rank, lvl, r.e.detail))
 	end
 	-- Sprite particles only on the nearest few auras (own first)
 	local sprites = 0

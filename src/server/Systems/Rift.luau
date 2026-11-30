@@ -24,6 +24,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local EliteMods = require(ReplicatedStorage.Shared.EliteMods)
 local Net = require(ReplicatedStorage.Shared.Net)
 local PathCards = require(ReplicatedStorage.Shared.PathCards)
+local Profile = require(ReplicatedStorage.Shared.Profile)
 local RiftAffixes = require(ReplicatedStorage.Shared.RiftAffixes)
 local RiftRun = require(ReplicatedStorage.Shared.RiftRun)
 local Smoothing = require(ReplicatedStorage.Shared.Smoothing)
@@ -66,6 +67,7 @@ type Run = {
 	downed: boolean, -- dead and waiting for the respawn; the run keeps going
 	checkpoint: Vector3?, -- last lit waypoint shrine (FallGuard puts the player back there)
 	strikes: number, -- Movement strikes at run start: a run with a new strike never reaches a leaderboard
+	travelling: boolean, -- deeper() is building the next depth (RiftPhase still says "clear")
 }
 
 type EndReason = "left" | "abandoned" | "failed" | "gone"
@@ -133,6 +135,9 @@ function Rift.publishBest(player: Player)
 		)
 	end
 	player:SetAttribute("BestDepth", if profile then Atlas.bestDepth(profile.atlas) else 0)
+	-- gold prices, egg prices and gold pack sizes follow the best hero of the account (Shop.priceDepth)
+	local account = Data.account(player)
+	player:SetAttribute("PriceDepth", if account then Profile.accountBest(account) else 0)
 	-- World Tier: chosen and highest unlocked (the client shows the picker)
 	player:SetAttribute("WorldTier", if profile then profile.tier.selected else 1)
 	player:SetAttribute("WorldTierUnlocked", if profile then profile.tier.unlocked else 1)
@@ -372,7 +377,7 @@ local function returnToHub(player: Player)
 		if runs[player] or player.Character ~= model then
 			return
 		end
-		Movement.teleported(player)
+		Movement.teleported(player, Config.HUB_POS)
 		root.AssemblyLinearVelocity = Vector3.zero
 		model:PivotTo(CFrame.new(Config.HUB_POS))
 		Combat.refreshStats(player, true)
@@ -503,7 +508,7 @@ local function revive(r: Run, model: Model)
 		return
 	end
 	root.AssemblyLinearVelocity = Vector3.zero
-	Movement.teleported(r.owner)
+	Movement.teleported(r.owner, spot)
 	model:PivotTo(CFrame.new(spot))
 	Combat.refreshStats(r.owner, true)
 	CombatState.reset(r.owner)
@@ -717,6 +722,7 @@ local function begin(player: Player, regionId: any, wanted: any)
 		tally = RiftRun.newTally(id, depth, bestOf(player), level(player), os.clock()),
 		revives = Config.RIFT_REVIVES,
 		downed = false,
+		travelling = false,
 		strikes = Movement.strikes(player),
 	}
 	runs[player] = r
@@ -731,7 +737,7 @@ local function begin(player: Player, regionId: any, wanted: any)
 	if runs[player] ~= r then
 		return -- left or died while the map streamed in
 	end
-	Movement.teleported(player)
+	Movement.teleported(player, World.startOf(slot))
 	model:PivotTo(CFrame.new(World.startOf(slot)))
 	task.spawn(play, r)
 	Actions.fire(player, "rift")
@@ -739,7 +745,9 @@ end
 
 local function deeper(player: Player, index: any)
 	local r = runs[player]
-	if not r or r.downed or player:GetAttribute("RiftPhase") ~= "clear" then
+	-- travelling: a second tap while the next depth streams in (RiftPhase only leaves "clear" once
+	-- play() runs) would skip a depth, drop the picked card and start a second play() loop
+	if not r or r.downed or r.travelling or player:GetAttribute("RiftPhase") ~= "clear" then
 		return -- dead and respawning: the choice waits for the new character
 	end
 	-- Path Card: nil = the safe card, 1..3 = that card, anything else is refused
@@ -747,6 +755,7 @@ local function deeper(player: Player, index: any)
 	if #r.cards > 0 and not card then
 		return
 	end
+	r.travelling = true
 	r.card = card
 	r.cards = {}
 	if card then
@@ -767,12 +776,13 @@ local function deeper(player: Player, index: any)
 	World.build(r.region, r.slot, Trail.seed(r.region.id, r.depth))
 	World.smooth(r.slot, Smoothing.arenaShare(r.restored))
 	streamAround(player, World.startOf(r.slot))
+	r.travelling = false
 	if runs[player] ~= r then
 		return
 	end
 	local model = character(player)
 	if model then
-		Movement.teleported(player)
+		Movement.teleported(player, World.startOf(r.slot))
 		model:PivotTo(CFrame.new(World.startOf(r.slot)))
 	end
 	Combat.refreshStats(player, true)

@@ -138,8 +138,9 @@ end
 -- ------------------------------------------------------------------ Right: offers
 -- Best depth across all areas (server attribute), determines the gold prices
 local function bestDepth(): number
-	local v = player:GetAttribute("BestDepth")
-	return if typeof(v) == "number" then v else 1
+	-- prices follow the account's best hero (Systems/Shop priceDepth), not the active one
+	local v = player:GetAttribute("PriceDepth")
+	return if typeof(v) == "number" then math.max(1, v) else 1
 end
 
 local function priceButton(offer: Shop.Offer, have: Shop.Wallet, w: number): (ImageButton, string?)
@@ -309,7 +310,7 @@ function MarketController.init()
 	for _, attr in ATTR do
 		player:GetAttributeChangedSignal(attr):Connect(refresh)
 	end
-	player:GetAttributeChangedSignal("BestDepth"):Connect(refresh) -- gold prices
+	player:GetAttributeChangedSignal("PriceDepth"):Connect(refresh) -- gold prices
 	Net.ShopResult.OnClientEvent:Connect(function(data: any)
 		if typeof(data) ~= "table" or typeof(data.text) ~= "string" or data.robux == true then
 			return -- Robux purchases are celebrated by the Shop window

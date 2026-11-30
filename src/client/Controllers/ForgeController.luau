@@ -63,6 +63,7 @@ local rarityFilter: string? = nil
 local selectedItem: string? = nil -- item id
 local selectedAction = "add"
 local selectedAffix: number? = nil
+local FORGE_WAIT = 2 -- seconds the Forge button stays off when no reply comes
 local lastResult: { ok: boolean, text: string }? = nil
 
 local function mats(): Forge.Materials
@@ -695,7 +696,15 @@ local function renderConfirm(it: Items.Item, w: number, h: number)
 	go.Activated:Connect(function()
 		if go:GetAttribute("Enabled") == true then
 			lastResult = nil
+			-- off until the reply re-renders the bar: a double tap must not forge twice (two rerolls
+			-- with the first result overwritten, materials and charges paid twice)
+			Flat.setEnabled(go, false)
 			Net.ForgeAct:FireServer(action.id, it.id, selectedAffix)
+			task.delay(FORGE_WAIT, function()
+				if go.Parent then
+					Flat.setEnabled(go, ok)
+				end
+			end)
 		end
 	end)
 	go.Parent = bar

@@ -197,9 +197,21 @@ local spins: { [UIGradient]: number } = {}
 local shines: { [Frame]: number } = {}
 local clock: RBXScriptConnection? = nil
 
+-- ScreenGui of each animated instance, looked up once instead of walking up the tree for every entry
+-- on every frame; looked up again only when that gui is gone. Cleared with the entry.
+local guiOf: { [Instance]: ScreenGui } = {}
+
 local function visible(inst: Instance): boolean
-	local gui = inst:FindFirstAncestorOfClass("ScreenGui")
-	return gui ~= nil and gui.Enabled
+	local gui = guiOf[inst]
+	if not gui or not gui.Parent then
+		local found = inst:FindFirstAncestorOfClass("ScreenGui")
+		if not found then
+			return false
+		end
+		gui = found
+		guiOf[inst] = found
+	end
+	return (gui :: ScreenGui).Enabled
 end
 
 local function tick()
@@ -208,6 +220,7 @@ local function tick()
 	for stroke, p in pulses do
 		if not stroke.Parent then
 			pulses[stroke] = nil
+			guiOf[stroke] = nil
 			continue
 		end
 		any = true
@@ -219,6 +232,7 @@ local function tick()
 	for g, phase in spins do
 		if not g.Parent then
 			spins[g] = nil
+			guiOf[g] = nil
 			continue
 		end
 		any = true
@@ -230,6 +244,7 @@ local function tick()
 	for band, phase in shines do
 		if not band.Parent then
 			shines[band] = nil
+			guiOf[band] = nil
 			continue
 		end
 		any = true

@@ -104,6 +104,20 @@ describe("Movement check after a server teleport", function()
 		expect(Movement.step(t, hub, later, 16)).toBe("ok")
 		expect(Movement.step(t, hub + Vector3.new(400, 0, 0), later + 0.25, 16)).toBe("suspect")
 	end)
+
+	it("with a known target the settle window only accepts the old spot or the target", function()
+		local t = Movement.newTrack(arena, 0)
+		Movement.settle(t, 0.1, hub)
+		expect(Movement.step(t, arena, 0.25, 16)).toBe("ok") -- stale update from before the move
+		expect(Movement.step(t, hub, 0.5, 16)).toBe("ok") -- the move arrived
+		expect(Movement.step(t, arena, 0.75, 16)).toBe("ok") -- one more stale update
+		expect(Movement.step(t, hub, 1, 16)).toBe("ok")
+		-- a client that triggers a server move on purpose cannot hide a speed hack in the window
+		local far = hub + Vector3.new(400, 0, 0)
+		expect(Movement.step(t, far, 1.25, 16)).toBe("suspect")
+		expect(Movement.step(t, far, 1.5, 16)).toBe("strike")
+		expect(t.last).toBe(hub)
+	end)
 end)
 
 describe("Leaving a Rift in the Altered World", function()
@@ -229,6 +243,33 @@ describe("Leaving a Rift in the Altered World", function()
 		stream.method = original
 		expectHome()
 	end)
+
+	it(
+		"a double Deeper tap while the next depth streams in goes exactly one depth deeper",
+		function()
+			rift("enter", "altered_world")
+			until_("clear")
+			expect(phase()).toBe("clear")
+			local before = sim.player:GetAttribute("RiftDepth")
+			local stream = sim.customs.Player.RequestStreamAroundAsync
+			local original = stream.method
+			stream.method = function()
+				task.wait(1) -- a slow phone: the second and third tap land while the map streams in
+			end
+			sim:runAs("client", function(req)
+				local Net = req("ReplicatedStorage.Shared.Net")
+				Net.Rift:FireServer("deeper", 2)
+				Net.Rift:FireServer("deeper", 1)
+				Net.Rift:FireServer("deeper")
+			end)
+			sim:run(2)
+			stream.method = original
+			expect(phase()).toBe("wave")
+			expect(sim.player:GetAttribute("RiftDepth")).toBe(before + 1)
+			rift("leave")
+			expectHome()
+		end
+	)
 
 	it(
 		"a player left outside the Hub without a run is brought home (guard and Hub button)",

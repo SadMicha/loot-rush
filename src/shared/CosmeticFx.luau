@@ -159,6 +159,7 @@ CosmeticFx.FULL_RANGE = 45 -- studs from the camera: other players get full deta
 CosmeticFx.LITE_RANGE = 110 -- beyond this other players' auras are hidden
 CosmeticFx.FULL_OTHERS = table.freeze({ low = 0, medium = 1, high = 3 } :: { [string]: number })
 CosmeticFx.LOD_EVERY = 0.4 -- seconds between LOD checks
+CosmeticFx.LOD_MARGIN = 10 -- studs a hero may drift past a range before dropping a level (no flicker)
 CosmeticFx.SPRITE_LIMIT = 4 -- auras with sprite particles at once (the nearest ones)
 CosmeticFx.LITE_SHARDS = 2
 CosmeticFx.LITE_RING = 8
@@ -232,15 +233,27 @@ end
 
 -- Detail for one aura. own = the local player's hero (always full unless effects are low);
 -- rank = place among other players by distance (1 = nearest); level = Settings.effectLevel.
-function CosmeticFx.detail(own: boolean, distance: number, rank: number, level: string): Detail
+-- current: the detail shown now. A hero keeps it until LOD_MARGIN studs past its range, so one
+-- walking along a range edge is not rebuilt every LOD_EVERY (the rank cap stays strict: budget)
+function CosmeticFx.detail(
+	own: boolean,
+	distance: number,
+	rank: number,
+	level: string,
+	current: Detail?
+): Detail
 	if own then
 		return if level == "low" then "lite" else "full"
 	end
-	if distance ~= distance or distance > CosmeticFx.LITE_RANGE then
+	local liteRange = CosmeticFx.LITE_RANGE
+		+ (if current == "lite" or current == "full" then CosmeticFx.LOD_MARGIN else 0)
+	if distance ~= distance or distance > liteRange then
 		return "off"
 	end
 	local cap = CosmeticFx.FULL_OTHERS[level] or 0
-	if distance <= CosmeticFx.FULL_RANGE and rank <= cap then
+	local fullRange = CosmeticFx.FULL_RANGE
+		+ (if current == "full" then CosmeticFx.LOD_MARGIN else 0)
+	if distance <= fullRange and rank <= cap then
 		return "full"
 	end
 	return "lite"

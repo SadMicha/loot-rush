@@ -9,8 +9,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Atlas = require(ReplicatedStorage.Shared.Atlas)
-
 local Net = require(ReplicatedStorage.Shared.Net)
 local Rules = require(ReplicatedStorage.Shared.Pets)
 local Actions = require(script.Parent.Parent.Util.Actions)
@@ -85,8 +83,7 @@ function Pets.hatch(player: Player, eggId: string): (boolean, string, string?)
 	if not profile or not account or not egg then
 		return false, "Unknown egg", nil
 	end
-	local price =
-		Rules.eggPrice(egg, Atlas.bestDepth(profile.atlas), Rules.ownedCount(account.pets))
+	local price = Rules.eggPrice(egg, Shop.priceDepth(player), Rules.ownedCount(account.pets))
 	local have = if egg.price.kind == "gold" then profile.gold else account.soulstars
 	if have < price then
 		return false, "Not enough " .. Shop.nameOf(egg.price.kind), nil

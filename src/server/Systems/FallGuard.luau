@@ -75,7 +75,7 @@ local function check(player: Player)
 	if not spot then
 		return
 	end
-	Movement.teleported(player)
+	Movement.teleported(player, spot)
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.AssemblyAngularVelocity = Vector3.zero
 	model:PivotTo(CFrame.new(spot) * root.CFrame.Rotation)

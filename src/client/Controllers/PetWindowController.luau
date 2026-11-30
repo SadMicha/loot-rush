@@ -99,8 +99,9 @@ local function walletOf(kind: string): number
 end
 
 local function bestDepth(): number
-	local v = player:GetAttribute("BestDepth")
-	return if typeof(v) == "number" then v else 1
+	-- prices follow the account's best hero (Systems/Shop priceDepth), not the active one
+	local v = player:GetAttribute("PriceDepth")
+	return if typeof(v) == "number" then math.max(1, v) else 1
 end
 
 local function owned(): { [string]: number }
@@ -280,6 +281,17 @@ local function priceLine(egg: Pets.Egg, w: number, h: number): (Frame, boolean)
 	return priceRow, affordable
 end
 
+-- A hatch request is on its way: a double tap must not pay for (and hatch) a second egg. Cleared by
+-- the server's PetResult, or after HATCH_WAIT if no reply comes.
+local hatching = false
+local HATCH_WAIT = 2
+
+local function refreshOpen()
+	if win and win.isOpen() then
+		PetWindowController.render()
+	end
+end
+
 local function hatchButton(egg: Pets.Egg, affordable: boolean, w: number, h: number): GuiButton
 	-- Can't pay: the disabled button itself says why (no extra line squeezed above it)
 	local hatch = Kit.button(
@@ -294,8 +306,16 @@ local function hatchButton(egg: Pets.Egg, affordable: boolean, w: number, h: num
 	hatch.ZIndex = 2
 	Kit.setEnabled(hatch, affordable)
 	hatch.Activated:Connect(function()
-		if hatch.Active then
+		if hatch.Active and not hatching then
+			hatching = true
+			Kit.setEnabled(hatch, false)
 			Net.Pet:FireServer("hatch", egg.id)
+			task.delay(HATCH_WAIT, function()
+				if hatching then
+					hatching = false
+					refreshOpen()
+				end
+			end)
 		end
 	end)
 	return hatch
@@ -770,7 +790,7 @@ function PetWindowController.init()
 	for _, attr in WALLET_ATTR do
 		player:GetAttributeChangedSignal(attr):Connect(refresh)
 	end
-	player:GetAttributeChangedSignal("BestDepth"):Connect(refresh) -- live egg price
+	player:GetAttributeChangedSignal("PriceDepth"):Connect(refresh) -- live egg price
 
 	Net.PetResult.OnClientEvent:Connect(function(data: any)
 		if typeof(data) ~= "table" or typeof(data.text) ~= "string" then
@@ -778,6 +798,9 @@ function PetWindowController.init()
 		end
 		local pet = if typeof(data.pet) == "string" then Pets.ById[data.pet] else nil
 		local wasHatch = data.kind == "hatch"
+		if wasHatch then
+			hatching = false
+		end
 		lastResult = {
 			ok = data.ok == true,
 			text = data.text,

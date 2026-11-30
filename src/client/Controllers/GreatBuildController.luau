@@ -300,6 +300,22 @@ end
 -- camera moves on).
 local HUD_BLOCKS = { "Minimap", "Quests" }
 local BOARD_MARGIN = 8 -- px of air around a HUD block
+local BOARD_CHECK = 0.1 -- seconds between visibility checks (was every frame, for the whole session)
+local hudBlocks: { [string]: GuiObject } = {} -- found once, searched again only once destroyed
+local nextBoardCheck = 0
+
+local function hudBlock(root: Instance, name: string): GuiObject?
+	local block = hudBlocks[name]
+	if block and block.Parent then
+		return block
+	end
+	local found = root:FindFirstChild(name, true)
+	if found and found:IsA("GuiObject") then
+		hudBlocks[name] = found
+		return found
+	end
+	return nil
+end
 
 local function overlapsHud(gui: BillboardGui, beacon: BasePart, k: number): boolean
 	local cam = workspace.CurrentCamera
@@ -315,8 +331,8 @@ local function overlapsHud(gui: BillboardGui, beacon: BasePart, k: number): bool
 	end
 	local halfW, halfH = BOARD_SIZE.X * k / 2 + BOARD_MARGIN, BOARD_SIZE.Y * k / 2 + BOARD_MARGIN
 	for _, name in HUD_BLOCKS do
-		local block = root:FindFirstChild(name, true)
-		if block and block:IsA("GuiObject") and block.Visible then
+		local block = hudBlock(root, name)
+		if block and block.Visible then
 			local p, s = block.AbsolutePosition, block.AbsoluteSize
 			if
 				center.X + halfW > p.X
@@ -332,8 +348,22 @@ local function overlapsHud(gui: BillboardGui, beacon: BasePart, k: number): bool
 end
 
 local function updateBoardVisibility()
+	local now = os.clock()
+	if now < nextBoardCheck then
+		return
+	end
+	nextBoardCheck = now + BOARD_CHECK
 	local gui, sc = boardGui, boardScale
 	local beacon = if gui then gui.Adornee else nil
+	local cam = workspace.CurrentCamera
+	if
+		cam
+		and beacon
+		and beacon:IsA("BasePart")
+		and (cam.CFrame.Position - beacon.Position).Magnitude > BOARD_MAX_DISTANCE
+	then
+		return -- out of the board's MaxDistance (in a Rift): nothing to show or hide
+	end
 	if gui and sc and beacon and beacon:IsA("BasePart") then
 		sizeBoard() -- follows viewport changes (rotation, window resize)
 		gui.Enabled = not overlapsHud(gui, beacon, sc.Scale)
